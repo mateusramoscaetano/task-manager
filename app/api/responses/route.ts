@@ -9,10 +9,10 @@ export async function POST(request: NextRequest) {
     // Validate required fields
     if (!data.nome || !data.setor || !data.data) {
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: "Validation failed",
-          details: ["Nome, setor e data são obrigatórios"]
+          details: ["Nome, setor e data são obrigatórios"],
         },
         { status: 400 }
       );
@@ -21,10 +21,10 @@ export async function POST(request: NextRequest) {
     // Validate responses
     if (!data.responses || Object.keys(data.responses).length === 0) {
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: "Validation failed",
-          details: ["Você deve classificar pelo menos uma funcionalidade"]
+          details: ["Você deve classificar pelo menos uma funcionalidade"],
         },
         { status: 400 }
       );
