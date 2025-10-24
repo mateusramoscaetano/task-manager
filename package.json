@@ -10,8 +10,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@types/better-sqlite3": "^7.6.13",
-    "better-sqlite3": "^12.4.1",
     "next": "16.0.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",

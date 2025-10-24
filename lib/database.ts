@@ -1,19 +1,43 @@
-import Database from "better-sqlite3";
+import { writeFileSync, readFileSync, existsSync } from "fs";
 import { join } from "path";
 
-const dbPath = join(process.cwd(), "database.sqlite");
-const db = new Database(dbPath);
+const dataPath = join(process.cwd(), "data", "responses.json");
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS form_responses (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome TEXT NOT NULL,
-    setor TEXT NOT NULL,
-    data TEXT NOT NULL,
-    responses TEXT NOT NULL,
-    observations TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-  )
-`);
+// Ensure data directory exists
+import { mkdirSync } from "fs";
+const dataDir = join(process.cwd(), "data");
+if (!existsSync(dataDir)) {
+  mkdirSync(dataDir, { recursive: true });
+}
 
-export default db;
+// Initialize data file if it doesn't exist
+if (!existsSync(dataPath)) {
+  writeFileSync(dataPath, JSON.stringify([]));
+}
+
+export const saveResponse = (data: any) => {
+  try {
+    const responses = JSON.parse(readFileSync(dataPath, "utf8"));
+    const newResponse = {
+      id: Date.now(),
+      ...data,
+      created_at: new Date().toISOString(),
+    };
+    responses.push(newResponse);
+    writeFileSync(dataPath, JSON.stringify(responses, null, 2));
+    return { success: true, id: newResponse.id };
+  } catch (error) {
+    console.error("Error saving response:", error);
+    return { success: false, error: "Failed to save response" };
+  }
+};
+
+export const getResponses = () => {
+  try {
+    const responses = JSON.parse(readFileSync(dataPath, "utf8"));
+    return { success: true, data: responses };
+  } catch (error) {
+    console.error("Error fetching responses:", error);
+    return { success: false, error: "Failed to fetch responses" };
+  }
+};

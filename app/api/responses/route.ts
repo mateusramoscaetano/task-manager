@@ -1,28 +1,48 @@
 import { NextRequest, NextResponse } from "next/server";
-import db from "../../../lib/database";
+import { saveResponse, getResponses } from "../../../lib/database";
 import { FormData } from "../../../lib/types";
 
 export async function POST(request: NextRequest) {
   try {
     const data: FormData = await request.json();
 
-    const stmt = db.prepare(`
-      INSERT INTO form_responses (nome, setor, data, responses, observations)
-      VALUES (?, ?, ?, ?, ?)
-    `);
+    // Validate required fields
+    if (!data.nome || !data.setor || !data.data) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: "Validation failed",
+          details: ["Nome, setor e data são obrigatórios"]
+        },
+        { status: 400 }
+      );
+    }
 
-    const result = stmt.run(
-      data.nome,
-      data.setor,
-      data.data,
-      JSON.stringify(data.responses),
-      JSON.stringify(data.observations)
-    );
+    // Validate responses
+    if (!data.responses || Object.keys(data.responses).length === 0) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: "Validation failed",
+          details: ["Você deve classificar pelo menos uma funcionalidade"]
+        },
+        { status: 400 }
+      );
+    }
 
-    return NextResponse.json({
-      success: true,
-      id: result.lastInsertRowid,
-    });
+    const result = saveResponse(data);
+
+    if (result.success) {
+      return NextResponse.json({
+        success: true,
+        id: result.id,
+      });
+    } else {
+      return NextResponse.json(
+        { success: false, error: result.error },
+        { status: 500 }
+      );
+    }
   } catch (error) {
     console.error("Error saving form response:", error);
     return NextResponse.json(
@@ -34,23 +54,16 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   try {
-    const stmt = db.prepare(`
-      SELECT id, nome, setor, data, responses, observations, created_at
-      FROM form_responses
-      ORDER BY created_at DESC
-    `);
+    const result = getResponses();
 
-    const responses = stmt.all().map((row: any) => ({
-      id: row.id,
-      nome: row.nome,
-      setor: row.setor,
-      data: row.data,
-      responses: JSON.parse(row.responses),
-      observations: JSON.parse(row.observations),
-      created_at: row.created_at,
-    }));
-
-    return NextResponse.json({ success: true, data: responses });
+    if (result.success) {
+      return NextResponse.json({ success: true, data: result.data });
+    } else {
+      return NextResponse.json(
+        { success: false, error: result.error },
+        { status: 500 }
+      );
+    }
   } catch (error) {
     console.error("Error fetching responses:", error);
     return NextResponse.json(
